@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar Doa Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+
+    <style>
+        .arabic-text {   direction: rtl;           /* Wajib untuk Arab */
+        font-family: 'Amiri', serif; /* Font yang support spasi harakat bagus */
+        font-size: 28px;
+        line-height: 2.5;         /* Ruang vertikal aman */
+        word-spacing: 0.15em;     /* Jarak antar kata yang nyaman */
+        text-align: right;  }
+        .modal-content {
+        /* Gunakan gambar sebagai background */
+        background-image: url('path-to-your-pattern-image.jpg');
+        
+        /* Atur agar pattern berulang dengan rapi */
+        background-repeat: repeat;
+        background-size: 200px; /* Sesuaikan kerapatan pola */
+        
+        /* Tambahkan sedikit transparansi agar teks tetap mudah dibaca */
+        background-color: rgba(255, 255, 255, 0.95);
+        background-blend-mode: overlay;
+
+        /* Styling tambahan untuk modal */
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+          
+    </style>
+
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Header / Navbar -->
+    <header class="bg-emerald-600 text-white shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-tight">🤲 DoaHarian</h1>
+            <div class="relative w-1/2 max-w-xs">
+                <input type="text" placeholder="Cari doa..." class="w-full px-4 py-2 rounded-full bg-emerald-700 text-sm border-none focus:ring-2 focus:ring-emerald-300 placeholder-emerald-200">
+            </div>
+        </div>
+    </header>
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <h2 class="text-2xl font-bold text-slate-800 mb-6 text-center">Daftar Doa Harian</h2>
+        
+        <div class="grid gap-4" id="prayer-list-public">
+            <!-- Render kartu doa tanpa tombol Edit/Hapus -->
+        </div>
+    </main>   
+
+    <footer class="text-center py-8 text-slate-400 text-xs">
+        &copy; 2024 Aplikasi Doa Harian - Built with Flask & Tailwind
+        <a href="/admin" class="text-xs text-slate-400">==> Masuk sebagai Admin</a>
+    </footer>
+
+    <!-- Modal Detail Doa dengan Background Hijau Lembut Transparan -->
+    <div id="detail-modal" 
+        class="fixed inset-0 bg-emerald-100/60 backdrop-blur-md hidden z-50 flex items-center justify-center p-4 transition-all duration-300">
+        
+        <div class="bg-white/90 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl relative border border-emerald-100/50">
+            
+            <!-- Tombol Tutup -->
+            <button onclick="closeDetail()" class="absolute top-4 right-4 p-2 text-emerald-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-full transition">
+                <svg xmlns="http://www.w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <div class="p-8 md:p-12 text-center space-y-8">
+                <!-- Konten Doa Anda (Judul, Arab, Terjemahan) -->
+                <h2 id="det-title" class="text-2xl font-bold text-emerald-800"></h2>
+                
+                <div id="det-arabic" class="arabic-text text-4xl text-right text-slate-800 leading-loose mb-8" dir="rtl">
+                </div>
+
+                <div class="w-16 h-1 bg-emerald-200/50 mx-auto rounded-full"></div>
+
+                <div class="space-y-3">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-widest">Artinya</span>
+                    <p id="det-translation" class="text-lg text-slate-600 leading-relaxed italic"></p>
+                </div>
+                
+                <!-- Tombol Aksi -->
+                <div class="flex flex-col sm:flex-row justify-center gap-3 pt-6 border-t border-emerald-50 mt-8">
+                    <button onclick="copyToClipboard()" id="copy-btn" class="flex items-center justify-center gap-2 px-6 py-2.5 bg-emerald-50 text-emerald-700 rounded-full font-semibold hover:bg-emerald-100 transition duration-300">
+                        <span id="copy-text">Salin Doa</span>
+                    </button>
+                    <button onclick="closeDetail()" class="px-6 py-2.5 bg-emerald-600 text-white rounded-full font-semibold hover:bg-emerald-700 transition shadow-lg shadow-emerald-200">
+                        Selesai Membaca
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+
+
+    <script>
+        async function loadPublicPrayers() {
+            const res = await fetch('/api/prayers');
+            const data = await res.json();
+            const container = document.getElementById('prayer-list-public');
+            
+            container.innerHTML = data.map(p => `
+                <button onclick="showDetail(${p.id})" class="w-full text-left block bg-white p-6 rounded-2xl border border-slate-100 shadow-sm hover:shadow-md hover:border-emerald-300 transition-all group">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-slate-800 group-hover:text-emerald-700 transition">${p.title}</h3>
+                        <div class="bg-emerald-50 p-2 rounded-full text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition">
+                            <svg xmlns="http://www.w3.org" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
+                                <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
+                            </svg>
+                        </div>
+                    </div>
+                </button>
+            `).join('');
+        }
+        document.addEventListener('DOMContentLoaded', loadPublicPrayers);
+
+        async function showDetail(id) {
+            try {
+                const response = await fetch(`/api/prayers/${id}`);
+                const doa = await response.json();
+
+                document.getElementById('det-title').innerText = doa.title;
+                document.getElementById('det-arabic').innerText = doa.arabic;
+                document.getElementById('det-translation').innerText = doa.translation;
+
+                // Tampilkan Modal
+                document.getElementById('detail-modal').classList.remove('hidden');
+                document.body.style.overflow = 'hidden'; // Stop scroll background
+            } catch (error) {
+                console.error("Gagal memuat detail doa");
+            }
+        }
+
+        function closeDetail() {
+            document.getElementById('detail-modal').classList.add('hidden');
+            document.body.style.overflow = 'auto'; // Aktifkan scroll kembali
+        }
+
+        // Tutup modal jika user klik di luar kotak putih
+        window.onclick = function(event) {
+            const modal = document.getElementById('detail-modal');
+            if (event.target == modal) closeDetail();
+        }
+
+        async function copyToClipboard() {
+            const title = document.getElementById('det-title').innerText;
+            const arabic = document.getElementById('det-arabic').innerText;
+            const translation = document.getElementById('det-translation').innerText;
+            const btn = document.getElementById('copy-btn');
+            const btnText = document.getElementById('copy-text');
+
+            // Format teks untuk dibagikan
+            const fullText = `*${title}*\n\n${arabic}\n\n_Artinya:_\n"${translation}"\n\n_Sumber: Aplikasi Doa Harian_`;
+
+            try {
+                await navigator.clipboard.writeText(fullText);
+                
+                // Efek visual saat berhasil (Feedback)
+                btnText.innerText = "Berhasil Disalin!";
+                btn.classList.add('bg-emerald-100', 'text-emerald-700');
+                
+                // Kembalikan tombol ke semula setelah 2 detik
+                setTimeout(() => {
+                    btnText.innerText = "Salin Doa";
+                    btn.classList.remove('bg-emerald-100', 'text-emerald-700');
+                }, 2000);
+                
+            } catch (err) {
+                alert("Gagal menyalin teks.");
+            }
+        }
+
+    </script>    
+
+</body>
+</html>

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baca Doa - Digital Doa</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Amiri&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+
+    <style>
+        .arabic-text {   direction: rtl;           /* Wajib untuk Arab */
+        font-family: 'Amiri', serif; /* Font yang support spasi harakat bagus */
+        font-size: 28px;
+        line-height: 2.5;         /* Ruang vertikal aman */
+        word-spacing: 0.15em;     /* Jarak antar kata yang nyaman */
+        text-align: right;  }
+          
+    </style>
+</head>
+<body class="bg-white min-h-screen text-slate-800">
+
+    <!-- Header Navigasi -->
+    <nav class="p-4 flex items-center gap-4 sticky top-0 bg-white/80 backdrop-blur-md border-b">
+        <a href="/" class="p-2 hover:bg-slate-100 rounded-full transition">
+            <svg xmlns="http://www.w3.org" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+        </a>
+        <h1 id="nav-title" class="font-bold text-lg truncate">Memuat...</h1>
+    </nav>
+
+    <main class="container mx-auto px-6 py-12 max-w-3xl">
+        <div class="text-center space-y-12">
+            <!-- Judul -->
+            <h2 id="display-title" class="text-3xl font-extrabold text-emerald-700 tracking-tight"></h2>
+
+            <!-- Teks Arab -->
+            <div id="display-arabic" class="arabic-text text-4xl text-right text-slate-800 leading-loose mb-8" dir="rtl">
+                <!-- Data Arab -->
+            </div>
+
+            <!-- Garis Pemisah -->
+            <div class="w-24 h-1 bg-emerald-100 mx-auto rounded-full"></div>
+
+            <!-- Terjemahan -->
+            <div class="space-y-4">
+                <h3 class="text-xs uppercase font-bold text-slate-400 tracking-[0.2em]">Artinya</h3>
+                <p id="display-translation" class="text-lg md:text-xl text-slate-600 leading-relaxed italic">
+                    <!-- Data Terjemahan -->
+                </p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Ambil ID dari URL (Contoh: /read/5)
+        const prayerId = window.location.pathname.split('/').pop();
+
+        async function loadPrayerDetail() {
+            try {
+                const response = await fetch(`/api/prayers/${prayerId}`);
+                if (!response.ok) throw new Error('Doa tidak ditemukan');
+                
+                const doa = await response.json();
+
+                document.title = `${doa.title} - Baca Doa`;
+                document.getElementById('nav-title').innerText = doa.title;
+                document.getElementById('display-title').innerText = doa.title;
+                document.getElementById('display-arabic').innerText = doa.arabic;
+                document.getElementById('display-translation').innerText = doa.translation;
+            } catch (err) {
+                document.body.innerHTML = `<div class="p-20 text-center">Doa tidak ditemukan. <a href="/" class="text-emerald-600 underline">Kembali</a></div>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadPrayerDetail);
+    </script>
+</body>
+</html>
